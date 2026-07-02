@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>伊犁双人自驾 5 日地图｜2026.7.10–7.14</title>
+<meta name="description" content="北京往返伊宁，赛里木湖、霍城薰衣草、那拉提空中草原双人自驾行程地图。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+/* ═══════════════════════════════════════════
+   Design System — edit :root to change theme
+   ═══════════════════════════════════════════ */
+:root {
+  --bg-primary:    #ffffff;
+  --bg-secondary:  #f5f5f7;
+  --bg-tertiary:   #fbfbfd;
+  --bg-grouped:    #f2f2f7;
+  --bg-elevated:   #ffffff;
+  --text-primary:   #1d1d1f;
+  --text-secondary: #86868b;
+  --text-tertiary:  #aeaeb2;
+  --accent:        #0071e3;
+  --accent-hover:  #0077ed;
+  --tint-red:    #ff3b30;
+  --tint-orange: #ff9500;
+  --tint-green:  #34c759;
+  --tint-blue:   #007aff;
+  --tint-purple: #af52de;
+  --tint-pink:   #ff2d55;
+  --separator:  rgba(60, 60, 67, .12);
+  --shadow-sm:  0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:  0 4px 14px rgba(0,0,0,.08);
+  --shadow-lg:  0 8px 30px rgba(0,0,0,.12);
+  --radius-sm:  8px;
+  --radius-md:  12px;
+  --radius-lg:  16px;
+  --radius-xl:  20px;
+  --safe-top:    env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+               "Helvetica Neue", "Arial", sans-serif;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.47059;
+  letter-spacing: -0.022em;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── Map ── */
+#map { width: 100%; height: 40vh; min-height: 280px; position: sticky; top: 0; z-index: 100; }
+.locate-btn {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+  border: none; box-shadow: 0 1px 4px rgba(0,0,0,.18);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.locate-btn.active { color: #007aff; }
+@keyframes loc-pulse {
+  0%   { transform: scale(1); opacity: .55; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.loc-pulse {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: rgba(0,122,255,.25);
+  animation: loc-pulse 1.6s ease-out infinite;
+}
+
+/* ── Tabs ── */
+.tabs {
+  display: flex; gap: 6px; padding: 12px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  background: rgba(255,255,255,.85); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px); position: sticky; top: 40vh; z-index: 99;
+  border-bottom: .5px solid var(--separator); scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex-shrink: 0; padding: 7px 16px; border-radius: 980px; border: none;
+  background: var(--bg-grouped); color: var(--text-secondary);
+  font-size: 14px; font-weight: 500; cursor: pointer; transition: all .25s ease;
+  white-space: nowrap; letter-spacing: -0.01em;
+}
+.tab:active { transform: scale(.96); }
+.tab.active { background: var(--accent); color: #fff; }
+
+/* ── Main content ── */
+.content { max-width: 680px; margin: 0 auto; padding: 16px 16px calc(24px + var(--safe-bottom)); }
+
+/* ── Overview ── */
+.hero { text-align: center; padding: 28px 20px 20px; }
+.hero h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
+.hero .subtitle { font-size: 17px; color: var(--text-secondary); margin-top: 6px; font-weight: 400; }
+
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.info-card { background: var(--bg-elevated); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm); }
+.info-card .label { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 6px; }
+.info-card .value { font-size: 15px; font-weight: 600; line-height: 1.4; }
+
+/* ── Section headers ── */
+.section-head { font-size: 13px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .03em; padding: 20px 0 8px; }
+
+/* ── Day header ── */
+.day-head { padding: 20px 0 12px; }
+.day-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.day-head p { font-size: 15px; color: var(--text-secondary); margin-top: 2px; }
+
+/* ── Route bar ── */
+.route-bar { background: var(--bg-elevated); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 14px; box-shadow: var(--shadow-sm); font-size: 13px; color: var(--text-secondary); line-height: 1.7; white-space: pre-line; }
+.route-bar strong { color: var(--text-primary); }
+
+/* ── Timeline ── */
+.timeline { position: relative; padding-left: 24px; }
+.timeline::before { content: ''; position: absolute; left: 7px; top: 20px; bottom: 20px; width: 1.5px; background: var(--separator); }
+.tl-item { position: relative; margin-bottom: 10px; }
+.tl-dot { position: absolute; left: -20px; top: 18px; width: 10px; height: 10px; border-radius: 50%; z-index: 1; box-shadow: 0 0 0 3px var(--bg-secondary); }
+.tl-dot.food    { background: var(--tint-red); }
+.tl-dot.spot    { background: var(--tint-blue); }
+.tl-dot.hotel   { background: var(--tint-orange); }
+.tl-dot.drink   { background: var(--tint-purple); }
+.tl-dot.transport { background: var(--text-tertiary); }
+
+/* ── Card ── */
+.card { background: var(--bg-elevated); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm); transition: box-shadow .25s ease; cursor: pointer; }
+.card:active { box-shadow: var(--shadow-md); }
+.card .time { font-size: 12px; font-weight: 600; color: var(--text-tertiary); letter-spacing: .01em; }
+.card .name { font-size: 17px; font-weight: 600; margin: 2px 0 4px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 6px; }
+.card .desc { font-size: 14px; color: var(--text-secondary); line-height: 1.45; }
+
+/* Badge */
+.badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; }
+.badge.food   { background: rgba(255,59,48,.1);  color: var(--tint-red); }
+.badge.spot   { background: rgba(0,122,255,.1);  color: var(--tint-blue); }
+.badge.drink  { background: rgba(175,82,222,.1); color: var(--tint-purple); }
+
+/* Budget */
+.budget { display: inline-block; margin-top: 6px; padding: 3px 10px; background: var(--bg-grouped); border-radius: var(--radius-sm); font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+
+/* Payment */
+.pays { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.pay { font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+.pay.ok  { background: rgba(52,199,89,.1);  color: var(--tint-green); }
+.pay.no  { background: rgba(255,59,48,.08); color: var(--tint-red); }
+.pay.idk { background: rgba(255,149,0,.1);  color: var(--tint-orange); }
+
+/* Links row */
+.links { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 8px 14px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600; border: none; cursor: pointer;
+  text-decoration: none !important; transition: filter .2s;
+}
+.btn:active { filter: brightness(.9); }
+.btn.nav    { background: var(--accent); color: #fff; }
+.btn.xhs    { background: #ff2442; color: #fff; }
+.btn.dp     { background: #ffa700; color: #fff; }
+.btn.rsv    { background: var(--tint-green); color: #fff; }
+
+/* Action Sheet */
+.as-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,.35); backdrop-filter: blur(2px);
+  display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .25s;
+}
+.as-overlay.show { opacity: 1; pointer-events: auto; }
+.as-sheet {
+  width: 100%; max-width: 420px;
+  padding: 0 8px 34px;
+  transform: translateY(100%); transition: transform .3s cubic-bezier(.22,1,.36,1);
+}
+.as-overlay.show .as-sheet { transform: translateY(0); }
+.as-group {
+  background: rgba(255,255,255,.88); backdrop-filter: blur(20px);
+  border-radius: 14px; overflow: hidden; margin-bottom: 8px;
+}
+.as-group .as-item {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 16px; font-size: 18px; color: #007aff; font-weight: 500;
+  border: none; background: none; width: 100%; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.as-group .as-item + .as-item { border-top: .5px solid rgba(0,0,0,.12); }
+.as-group .as-item:active { background: rgba(0,0,0,.06); }
+.as-cancel { font-weight: 600; }
+
+/* Details — default open */
+.details {
+  margin-top: 10px; padding-top: 10px;
+  border-top: .5px solid var(--separator);
+  font-size: 13px; color: var(--text-secondary); line-height: 1.6;
+}
+.details.closed { display: none; }
+
+/* ── Overview day list ── */
+.day-list .card { margin-bottom: 8px; }
+.day-list .card .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+/* ── Payment summary ── */
+.pay-summary { background: var(--bg-elevated); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm); font-size: 13px; line-height: 1.7; margin-bottom: 10px; }
+.pay-summary h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.pay-summary .warn { color: var(--tint-red); }
+.pay-summary .ok-text { color: var(--tint-green); }
+
+/* ── Legend ── */
+.legend { display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 0; font-size: 12px; color: var(--text-secondary); }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* ── Leaflet overrides ── */
+.leaflet-popup-content-wrapper { border-radius: var(--radius-md) !important; box-shadow: var(--shadow-lg) !important; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important; }
+.leaflet-popup-content { font-size: 14px !important; line-height: 1.5 !important; margin: 12px 14px !important; }
+.leaflet-popup-content a { color: var(--accent) !important; }
+.leaflet-popup-tip { background: #fff !important; }
+.leaflet-control-zoom a { width: 34px !important; height: 34px !important; line-height: 34px !important; font-size: 16px !important; border-radius: 10px !important; background: rgba(255,255,255,.85) !important; -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important; border: .5px solid var(--separator) !important; color: var(--text-primary) !important; }
+.leaflet-control-zoom { border-radius: 12px !important; overflow: hidden; box-shadow: var(--shadow-md) !important; border: none !important; }
+.leaflet-control-attribution { font-size: 9px !important; opacity: .5; }
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+<div class="tabs" id="tabs"></div>
+<div class="content" id="content"></div>
+
+<script>
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  REPLACE THIS SECTION — Hotel and Days data                 ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+const HOTEL = { name: '伊宁住宿锚点（六星街附近）', lat: 43.931445, lng: 81.306400 };
+
+const DAYS = [
+  { id: 0, label: '总览', color: '#0071e3', locations: [] },
+  {
+    id: 1, label: 'D1 伊宁', date: '7月10日 · 星期五', title: '北京 → 伊宁｜取车与城市慢逛',
+    color: '#ff9500',
+    route: '按航班抵达 → 机场取车 → 六星街\n市内约 8 km｜驾驶约 25 分钟',
+    locations: [
+      {
+        name: '伊宁机场', lat: 43.956026, lng: 81.330582, type: 'transport', time: '按航班',
+        desc: '落地后先取行李；出航站楼前确认租车柜台位置。',
+        detail: '北京—伊宁直飞约 5 小时。尽量选中午前抵达的航班；若下午 17:00 后落地，直接删掉当天城市散步。',
+        gmap: 'Yining+Airport'
+      },
+      {
+        name: '伊宁机场租车点', lat: 43.955400, lng: 81.329900, type: 'transport', time: '落地后 60–90 分钟',
+        desc: '验车、拍全车视频、检查轮胎与备胎，确认异地救援电话。',
+        budget: '经济型轿车/紧凑 SUV：旺季以实时价为准',
+        detail: '建议满油取还；两名驾驶人都带身份证和驾驶证原件。优先选不限里程、基础保障齐全的订单。'
+      },
+      {
+        name: '六星街', lat: 43.931445, lng: 81.306400, type: 'spot', time: '16:30',
+        desc: '第一天只做轻松散步：彩色街巷、手风琴文化与街边小吃。',
+        detail: '建议停在景区外围停车场后步行。新疆日落晚，不必赶时间；保留体力给第二天环湖。',
+        xhsKeyword: '伊宁 六星街 2026 攻略', dianping: false,
+        gmap: 'Liuxing+Street+Yining'
+      },
+      {
+        name: '六星街晚餐区', lat: 43.930817, lng: 81.305109, type: 'food', time: '19:00',
+        desc: '现场选抓饭、烤肉或奶茶馆；不要为了网红店排长队。',
+        budget: '约 ¥120–220 / 2人',
+        detail: '可优先搜：尕巷子粉汤、乌孙奶茶馆、烤包子。线上资料更新快，出发当天用大众点评看营业状态与排队情况。',
+        pay: { alipay: 1, wechat: 1, cash: 1 },
+        xhsKeyword: '伊宁 六星街 美食', dianpingKeyword: '伊宁 六星街 美食'
+      },
+      {
+        name: '伊宁住宿锚点（六星街附近）', lat: 43.932100, lng: 81.309000, type: 'hotel', time: '21:00',
+        desc: '住六星街外围、带停车场的酒店；次日出城更省事。',
+        budget: '旺季建议尽快锁定可取消房',
+        detail: '筛选条件：免费停车、24 小时前台、早餐可打包、距离机场 15 分钟左右。'
+      }
+    ]
+  },
+  {
+    id: 2, label: 'D2 赛湖', date: '7月11日 · 星期六', title: '伊宁 → 赛里木湖环湖 → 清水河',
+    color: '#007aff',
+    route: '伊宁 → G30 → 赛里木湖东门 → 顺时针环湖 → 南门 → 果子沟 → 清水河\n约 240 km｜纯驾驶约 4 小时｜当天加满油',
+    locations: [
+      {
+        name: '伊宁住宿锚点（六星街附近）', lat: 43.932100, lng: 81.309000, type: 'hotel', time: '08:00',
+        desc: '早餐后退房，加满油再上高速。',
+        detail: '车上准备 2–3 升饮水/人、午餐简餐、防晒和薄羽绒或冲锋衣。'
+      },
+      {
+        name: '赛里木湖东门游客中心', lat: 44.601102, lng: 81.390681, type: 'spot', time: '10:00',
+        desc: '核验自驾预约后入园；先确认当天环湖方向与出口规则。',
+        budget: '门票、自驾服务费以官方小程序为准',
+        detail: '暑期自驾名额紧张，建议提前 3–5 天在“赛里木湖旅游”官方渠道预约。身份证原件随身带。',
+        xhsKeyword: '赛里木湖 自驾 环湖 2026', dianping: false,
+        gmap: 'Sayram+Lake+East+Gate'
+      },
+      {
+        name: '月亮湾', lat: 44.453791, lng: 81.174109, type: 'spot', time: '11:00',
+        desc: '湖岸第一站，天气好时看湖水层次；控制停留 30–40 分钟。',
+        detail: '湖边风大、紫外线强。不要把每个观景台都停一遍，后半程景色更开阔。'
+      },
+      {
+        name: '克勒涌珠', lat: 44.560351, lng: 81.019383, type: 'spot', time: '13:00',
+        desc: '看泉水入湖与西岸草原，在车上吃简餐或景区补给。',
+        detail: '午餐以自带简餐为主，避免旺季在单一餐点长时间排队。垃圾随车带走。'
+      },
+      {
+        name: '西海草原', lat: 44.577587, lng: 80.989408, type: 'spot', time: '14:30',
+        desc: '环湖西侧的草原段，适合慢走和拍照。',
+        detail: '若风雨增强，缩短停留，直接前往松树头；天气永远优先于原计划。'
+      },
+      {
+        name: '松树头', lat: 44.502571, lng: 81.140929, type: 'spot', time: '16:30',
+        desc: '本日最后一个核心点；体力好再登高，不强求。',
+        detail: '预计 17:30 前离开景区，避免夜间走山区道路。'
+      },
+      {
+        name: '果子沟大桥观景点', lat: 44.430893, lng: 81.200780, type: 'spot', time: '18:00',
+        desc: '只在正规停车区域短停，禁止在高速或桥面停车。',
+        detail: '导航以现场标志和高德实时路况为准；若停车区拥堵，直接放弃。'
+      },
+      {
+        name: '清水河镇住宿锚点', lat: 44.187325, lng: 80.755473, type: 'hotel', time: '19:30',
+        desc: '入住带停车场酒店，晚餐在镇上解决。',
+        budget: '晚餐约 ¥120–220 / 2人',
+        detail: '次日长途转场，今晚务必早睡。检查油量、玻璃水和胎压。',
+        pay: { alipay: 1, wechat: 1, cash: 1 },
+        dianpingKeyword: '霍城 清水河镇 美食'
+      }
+    ]
+  },
+  {
+    id: 3, label: 'D3 那拉提', date: '7月12日 · 星期日', title: '清水河 → 霍城薰衣草 → 那拉提',
+    color: '#af52de',
+    route: '清水河 → 解忧公主薰衣草园 → G218 伊若线 → 巩留午餐 → 那拉提镇\n约 310 km｜纯驾驶约 4–4.5 小时｜今天只安排一个拍照点',
+    locations: [
+      {
+        name: '清水河镇住宿锚点', lat: 44.187325, lng: 80.755473, type: 'hotel', time: '08:30',
+        desc: '退房后先去附近薰衣草园，不绕远。',
+        detail: '7月中旬花况受当年气候影响，若现场花期已过，立刻删掉这一站。'
+      },
+      {
+        name: '解忧公主薰衣草园', lat: 44.167387, lng: 80.752485, type: 'spot', time: '09:00',
+        desc: '停留 60–90 分钟；花况一般就快速离开。',
+        budget: '票价以现场/官方渠道为准',
+        detail: '这里是顺路点，不值得为了拍照拖延长途转场。10:30 前必须出发。',
+        xhsKeyword: '解忧公主薰衣草园 7月 花期 2026', dianping: false
+      },
+      {
+        name: '巩留县午餐与加油', lat: 43.480167, lng: 82.228963, type: 'food', time: '13:00',
+        desc: '中途吃一顿稳饭并加油，休息 45–60 分钟。',
+        budget: '约 ¥100–180 / 2人',
+        detail: '优先汤饭、拌面等出餐快的餐馆；不要吃得过饱，后段仍需驾驶约 2 小时。',
+        pay: { alipay: 1, wechat: 1, cash: 1 },
+        dianpingKeyword: '巩留县 午餐 拌面'
+      },
+      {
+        name: '那拉提景区游客中心', lat: 43.318176, lng: 84.026584, type: 'spot', time: '16:30',
+        desc: '抵达后先确认次日区间车、停车场与入园时间。',
+        detail: '不建议把自驾车开进景区：每日名额少、规则可能临时调整。把车停游客中心，次日乘官方区间车更稳。',
+        xhsKeyword: '那拉提 空中草原 区间车 2026', dianping: false,
+        gmap: 'Nalati+Scenic+Area+Visitor+Center'
+      },
+      {
+        name: '那拉提镇住宿锚点', lat: 43.326803, lng: 84.000955, type: 'hotel', time: '17:30',
+        desc: '住景区游客中心附近、带停车场的酒店或民宿。',
+        budget: '旺季价格高，优先可取消订单',
+        detail: '筛选：距游客中心 10 分钟车程内、独立卫浴、空调/供暖、可开早饭。'
+      },
+      {
+        name: '那拉提镇晚餐区', lat: 43.324014, lng: 84.002704, type: 'food', time: '19:00',
+        desc: '选清炖羊肉、纳仁或家常新疆菜，今晚不饮酒。',
+        budget: '约 ¥150–260 / 2人',
+        detail: '第二天需要早起并长途返程，避免油腻过量。用大众点评查看最近营业和排队状态。',
+        pay: { alipay: 1, wechat: 1, cash: 1 },
+        xhsKeyword: '那拉提镇 美食', dianpingKeyword: '那拉提镇 美食'
+      }
+    ]
+  },
+  {
+    id: 4, label: 'D4 草原', date: '7月13日 · 星期一', title: '那拉提空中草原 → 返回伊宁',
+    color: '#34c759',
+    route: '酒店 → 游客中心停车 → 区间车游览空中草原 → 14:00 前离园 → G218 返回伊宁\n约 250 km｜纯驾驶约 3.5–4 小时｜主驾驶午后勿疲劳驾驶',
+    locations: [
+      {
+        name: '那拉提镇住宿锚点', lat: 43.326803, lng: 84.000955, type: 'hotel', time: '07:20',
+        desc: '退房，早餐尽量提前或打包。',
+        detail: '行李全部放车内后备厢，不把贵重物品留在可见位置。'
+      },
+      {
+        name: '那拉提景区游客中心', lat: 43.318176, lng: 84.026584, type: 'transport', time: '08:00',
+        desc: '停车后乘空中草原区间车；不要等待景区自驾名额。',
+        budget: '门票与区间车以官方渠道为准',
+        detail: '旺季公开运营参考：19:00 停止入园，20:00 左右末班返程；本行程为返伊宁，必须 14:00 前离园。'
+      },
+      {
+        name: '那拉提空中草原', lat: 43.238451, lng: 84.095750, type: 'spot', time: '09:00',
+        desc: '核心景观段，跟随官方区间车停靠；把时间留给天界台和草原步道。',
+        detail: '山区天气变化快。遇雨雾时减少徒步，不临时加雪莲谷等远端项目。',
+        xhsKeyword: '那拉提空中草原 2026 真实体验', dianping: false
+      },
+      {
+        name: '游牧人家', lat: 43.207601, lng: 83.939202, type: 'spot', time: '11:30',
+        desc: '空中草原线路深处休息点；根据区间车实际线路取舍。',
+        detail: '最晚 13:00 开始回游客中心，给返程和午餐留出余量。'
+      },
+      {
+        name: '那拉提镇简餐', lat: 43.324014, lng: 84.002704, type: 'food', time: '13:30',
+        desc: '吃拌面或抓饭，14:15 前上路。',
+        budget: '约 ¥80–140 / 2人',
+        pay: { alipay: 1, wechat: 1, cash: 1 },
+        dianpingKeyword: '那拉提镇 快餐 拌面'
+      },
+      {
+        name: '巩留县驾驶休息点', lat: 43.480167, lng: 82.228963, type: 'transport', time: '16:30',
+        desc: '强制休息 15–20 分钟，补水、活动身体；需要时交换驾驶。',
+        detail: '若出现困倦、频繁打哈欠或注意力下降，立即停车休息，绝不靠咖啡硬撑。'
+      },
+      {
+        name: '伊宁住宿锚点（机场附近）', lat: 43.945500, lng: 81.328000, type: 'hotel', time: '19:30',
+        desc: '住机场附近并加满油，给次日还车留余量。',
+        budget: '晚餐约 ¥120–220 / 2人',
+        detail: '检查航班动态、整理行李、保留加油小票。若还想逛六星街，只在体力充足时前往。',
+        pay: { alipay: 1, wechat: 1, cash: 1 }
+      }
+    ]
+  },
+  {
+    id: 5, label: 'D5 返程', date: '7月14日 · 星期二', title: '伊宁还车 → 北京',
+    color: '#86868b',
+    route: '酒店 → 加油/洗车（按租车规则）→ 伊宁机场还车 → 飞北京\n市内约 10 km｜建议起飞前 2.5–3 小时到还车点',
+    locations: [
+      {
+        name: '伊宁住宿锚点（机场附近）', lat: 43.945500, lng: 81.328000, type: 'hotel', time: '按航班倒推',
+        desc: '退房前检查证件、驾驶证、充电器与车内物品。',
+        detail: '航班起飞前 3 小时出发还车；旺季安检和柜台排队要留余量。'
+      },
+      {
+        name: '伊宁机场租车点', lat: 43.955400, lng: 81.329900, type: 'transport', time: '起飞前 2.5 小时',
+        desc: '满油还车，和工作人员共同验车并确认订单完结。',
+        detail: '再次拍车身、油表、里程和停车位置；确认押金解冻规则。'
+      },
+      {
+        name: '伊宁机场', lat: 43.956026, lng: 81.330582, type: 'transport', time: '起飞前 2 小时',
+        desc: '办理值机与托运，结束伊犁 5 日自驾。',
+        gmap: 'Yining+Airport'
+      }
+    ]
+  }
+];
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  REPLACE THIS SECTION — Overview tab content                ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+function overviewContent() {
+  return `
+<div class="hero"><h1>伊犁双人自驾 5 日</h1><p class="subtitle">北京 → 伊宁｜赛里木湖 · 霍城 · 那拉提｜2026.7.10–7.14</p></div>
+<div class="info-grid">
+  <div class="info-card"><div class="label">住宿锚点</div><div class="value">伊宁 2晚<br>清水河 1晚<br>那拉提 1晚</div></div>
+  <div class="info-card"><div class="label">航班</div><div class="value">北京 ⇄ 伊宁<br>直飞优先</div></div>
+  <div class="info-card"><div class="label">自驾里程</div><div class="value">约 750 km<br>4 天租车</div></div>
+  <div class="info-card"><div class="label">地面预算</div><div class="value">约 ¥7,000–11,000<br>2人，不含机票</div></div>
+</div>
+<div class="section-head">行程概览</div>
+<div class="day-list">${DAYS.slice(1).map(d=>'<div class="card" onclick="go('+d.id+')"><div class="name"><span class="dot" style="background:'+d.color+'"></span>'+d.label+' · '+d.title+'</div><div class="desc">'+d.date+'</div></div>').join('')}</div>
+<div class="section-head">出发前先办</div>
+<div class="pay-summary"><h4>1. 立即预订</h4>往返机票、4晚住宿、机场租车；赛里木湖自驾票和那拉提门票按官方渠道开放情况预约。</div>
+<div class="pay-summary"><h4>2. 自驾检查</h4>身份证、驾驶证原件、两名驾驶人备案；取车时拍全车视频，确认轮胎、备胎、救援电话和满油取还规则。</div>
+<div class="pay-summary"><h4>3. 安全边界</h4><span class="warn">不夜驾、不在高速停车拍照、不疲劳驾驶。</span> 7月山区天气多变，以现场管制和高德实时路况覆盖本计划。</div>
+<div class="section-head">支付与装备</div>
+<div class="pay-summary"><h4>支付</h4><span class="ok-text">支付宝、微信支付为主</span>；另备少量现金。景区购票和入住均带身份证原件。</div>
+<div class="pay-summary"><h4>衣物</h4>白天防晒，湖边和草原备冲锋衣/薄羽绒；带帽子、墨镜、防晒霜、保温杯和常用药。</div>
+<div class="section-head">图例</div>
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--tint-red)"></div>餐厅</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--tint-blue)"></div>景点</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--tint-purple)"></div>酒吧</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--tint-orange)"></div>酒店</div>
+</div>`;
+}
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  ENGINE — Do not modify below unless customizing behavior   ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+const map = L.map('map', { center: [HOTEL.lat || 35.69, HOTEL.lng || 139.74], zoom: 12, zoomControl: false, attributionControl: true });
+L.control.zoom({ position: 'topright' }).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
+
+/* ── Geolocation ── */
+const LocateControl = L.Control.extend({
+  options: { position: 'bottomright' },
+  onAdd() {
+    const btn = L.DomUtil.create('button', 'locate-btn');
+    btn.innerHTML = '📍';
+    btn.title = '我的位置';
+    L.DomEvent.disableClickPropagation(btn);
+    btn.addEventListener('click', () => {
+      btn.classList.add('active');
+      map.locate({ setView: true, maxZoom: 15 });
+    });
+    this._btn = btn;
+    return btn;
+  }
+});
+new LocateControl().addTo(map);
+let locMarker, locCircle;
+map.on('locationfound', e => {
+  const r = e.accuracy / 2;
+  if (locMarker) { locMarker.setLatLng(e.latlng); locCircle.setLatLng(e.latlng).setRadius(r); }
+  else {
+    locMarker = L.marker(e.latlng, {
+      icon: L.divIcon({ className:'', html:'<div style="width:14px;height:14px;border-radius:50%;background:#007aff;border:2.5px solid #fff;box-shadow:0 0 6px rgba(0,122,255,.5)"></div><div class="loc-pulse" style="position:absolute;top:0;left:0"></div>', iconSize:[14,14], iconAnchor:[7,7] }),
+      zIndexOffset: 2000
+    }).addTo(map);
+    locCircle = L.circle(e.latlng, { radius: r, color: '#007aff', fillColor: '#007aff', fillOpacity: .08, weight: 1 }).addTo(map);
+  }
+});
+map.on('locationerror', () => {});
+
+function icon(color, emoji) {
+  return L.divIcon({ className: '', html: `<div style="width:28px;height:28px;border-radius:50%;background:${color};border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.18)">${emoji||''}</div>`, iconSize: [28,28], iconAnchor: [14,14], popupAnchor: [0,-16] });
+}
+
+if (HOTEL.lat) L.marker([HOTEL.lat, HOTEL.lng], { icon: icon('#ff9500','🏨'), zIndexOffset: 1000 }).addTo(map).bindPopup(`<b>${HOTEL.name}</b>`);
+
+let markers = [], polylines = [];
+const emojis = { food:'🍽️', spot:'📍', hotel:'🏨', transport:'🚃', drink:'🍺' };
+
+function clearMap() { markers.forEach(m=>map.removeLayer(m)); polylines.forEach(p=>map.removeLayer(p)); markers=[]; polylines=[]; }
+
+function showDay(idx) {
+  clearMap();
+  if (idx === 0) {
+    const pts = [];
+    DAYS.forEach(d => d.locations.forEach(l => { if(l.lat) pts.push([l.lat,l.lng]); }));
+    if(pts.length) map.fitBounds(pts, {padding:[30,30]});
+    DAYS.slice(1).forEach(d => {
+      d.locations.filter(l=>l.time!=='—').forEach(l => {
+        const m = L.circleMarker([l.lat,l.lng], { radius:4, fillColor:d.color, color:'#fff', weight:1.5, fillOpacity:.9 }).addTo(map).bindPopup(`<b>${l.name}</b><br><span style="color:#86868b">${d.label}</span>`);
+        markers.push(m);
+      });
+    });
+    return;
+  }
+  const day = DAYS.find(d=>d.id===idx);
+  if(!day) return;
+  const coords = [];
+  day.locations.forEach(l => {
+    if(!l.lat) return;
+    const m = L.marker([l.lat,l.lng], { icon: icon(day.color, emojis[l.type]||'📌') }).addTo(map);
+    const gmapQ = l.gmap||encodeURIComponent(l.name+' Tokyo');
+    m.bindPopup(`<b>${l.name}</b>${l.time!=='—'?'<br><span style="color:#86868b">'+l.time+'</span>':''}<br>${l.desc}${l.budget?'<br><span style="color:#ff9500">'+l.budget+'</span>':''}<br><a href="#" onclick="event.preventDefault();openAS('${l.name.replace(/'/g,"\\'")}',${l.lat},${l.lng},'${gmapQ}')">📍 导航</a>${l.xhs?' · <a href="'+l.xhs+'" target="_blank">📕 小红书</a>':''}`);
+    markers.push(m);
+    if(l.time!=='—') coords.push([l.lat,l.lng]);
+  });
+  if(coords.length>1) { const pl = L.polyline(coords, { color:day.color, weight:2.5, opacity:.5, dashArray:'6,5' }).addTo(map); polylines.push(pl); }
+  if(coords.length) map.fitBounds(coords, { padding:[40,40], maxZoom:14 });
+}
+
+// ══════════ RENDER ══════════
+function payChips(pay) {
+  if(!pay) return '';
+  let h = '<div class="pays">';
+  const m = { cash:'💴', card:'💳', suica:'Suica', paypay:'PayPay', alipay:'支付宝', wechat:'微信' };
+  for(const [k,label] of Object.entries(m)) {
+    if(pay[k]!==undefined) { const c = pay[k]===1?'ok':pay[k]===0.5?'idk':'no'; h += `<span class="pay ${c}">${label}</span>`; }
+  }
+  return h+'</div>';
+}
+
+// ── 运行环境检测：在第三方 App 的 WebView 里，自定义 scheme 基本会被拦截 ──
+const IN_APP_WEBVIEW = (() => {
+  const ua = (navigator.userAgent || '').toLowerCase();
+  return /micromessenger|xhs|xhsdiscover|discover\/|tiktok|aweme|weibo|qq\/|qqbrowser|alipayclient|dingtalk|lark|feishu|ucbrowser|baiduboxapp|toutiao|newsarticle/.test(ua);
+})();
+
+function xhsKeyword(loc) {
+  if(loc.xhsKeyword) return loc.xhsKeyword.trim();
+  return (loc.name||'').replace(/⭐.*$/g,'').replace(/（.*?）/g,'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim();
+}
+function xhsAppUrl(loc) { return `xhsdiscover://search/result?keyword=${encodeURIComponent(xhsKeyword(loc))}&target_search=notes&source=deeplink`; }
+function xhsWebUrl(loc) { return `https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(xhsKeyword(loc))}&source=web_explore_feed`; }
+
+function dpKeyword(loc) {
+  if(loc.dianpingKeyword) return loc.dianpingKeyword.trim();
+  return (loc.name||'').replace(/⭐.*$/g,'').replace(/（.*?）/g,'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim();
+}
+function dpAppUrl(loc) { return `dianping://searchshoplist?keyword=${encodeURIComponent(dpKeyword(loc))}`; }
+function dpWebUrl(loc) { return `https://m.dianping.com/searchshop?keyword=${encodeURIComponent(dpKeyword(loc))}`; }
+
+window._extLocs = {};
+DAYS.forEach(d => d.locations.forEach(l => { window._extLocs[`${d.id}::${l.name}`] = l; }));
+window._xhsLocs = window._extLocs;
+
+function openExt(key, kind) {
+  const loc = window._extLocs[key]; if(!loc) return false;
+  if (IN_APP_WEBVIEW) {
+    window.location.href = kind==='dp' ? dpWebUrl(loc) : xhsWebUrl(loc);
+  } else {
+    window.location.href = kind==='dp' ? dpAppUrl(loc) : xhsAppUrl(loc);
+  }
+  return false;
+}
+function openXhs(key) { return openExt(key, 'xhs'); }
+function openDp(key)  { return openExt(key, 'dp'); }
+
+function locCard(loc, dayIdx) {
+  const dot = loc.type==='food'?'food':loc.type==='spot'?'spot':loc.type==='drink'?'drink':loc.type==='hotel'?'hotel':'transport';
+  const bdg = loc.type==='food'?'<span class="badge food">餐</span>':loc.type==='spot'?'<span class="badge spot">景</span>':loc.type==='drink'?'<span class="badge drink">饮</span>':'';
+  const uid = `d${dayIdx}-${loc.name.replace(/\W/g,'')}`;
+  const locKey = `${dayIdx}::${loc.name}`;
+  const gmapQ = loc.gmap||encodeURIComponent(loc.name+' Tokyo');
+  let lnk = `<button class="btn nav" onclick="openAS('${loc.name.replace(/'/g,"\\'")}',${loc.lat},${loc.lng},'${gmapQ}')">📍 导航</button>`;
+  if(loc.xhs||loc.xhsKeyword) {
+    const xhsHref = IN_APP_WEBVIEW ? xhsWebUrl(loc) : xhsAppUrl(loc);
+    const xhsLabel = IN_APP_WEBVIEW ? '📕 小红书' : '📕 小红书 App';
+    lnk += `<a href="${xhsHref}" onclick="return openXhs('${locKey.replace(/'/g,"\\'")}')" class="btn xhs">${xhsLabel}</a>`;
+  }
+  const dpEnabled = loc.dianping !== false &&
+    (loc.dianping || loc.dianpingKeyword || loc.type==='food' || loc.type==='drink');
+  if(dpEnabled) {
+    const dpHref = IN_APP_WEBVIEW ? dpWebUrl(loc) : dpAppUrl(loc);
+    const dpLabel = IN_APP_WEBVIEW ? '🍜 大众点评' : '🍜 大众点评 App';
+    lnk += `<a href="${dpHref}" onclick="return openDp('${locKey.replace(/'/g,"\\'")}')" class="btn dp">${dpLabel}</a>`;
+  }
+  if(loc.reserve) lnk += `<a href="${loc.reserve}" target="_blank" class="btn rsv">📅 预约</a>`;
+  return `<div class="tl-item"><div class="tl-dot ${dot}"></div><div class="card" onclick="if(!event.target.closest('.btn,.links'))toggle('${uid}')"><div class="time">${loc.time!=='—'?loc.time:'备选'}</div><div class="name">${bdg} ${loc.name}</div><div class="desc">${loc.desc}</div>${loc.budget?'<div class="budget">'+loc.budget+'</div>':''}${payChips(loc.pay)}<div class="links">${lnk}</div>${loc.detail?'<div class="details" id="'+uid+'">'+loc.detail.replace(/\n/g,'<br>')+'</div>':''}</div></div>`;
+}
+
+function renderDay(idx) {
+  const d = DAYS.find(x=>x.id===idx); if(!d) return '';
+  const main = d.locations.filter(l=>l.time!=='—');
+  const alt = d.locations.filter(l=>l.time==='—');
+  let h = `<div class="day-head"><h2>${d.title}</h2><p>${d.date}</p></div>`;
+  if(d.route) h += `<div class="route-bar"><strong>自驾路线</strong>\n${d.route}</div>`;
+  if(main.length) { h += '<div class="section-head">行程</div><div class="timeline">'; main.forEach(l => h += locCard(l, idx)); h += '</div>'; }
+  if(alt.length) { h += '<div class="section-head">备选</div><div class="timeline">'; alt.forEach(l => h += locCard(l, idx)); h += '</div>'; }
+  return h;
+}
+
+// ══════════ NAV ══════════
+let cur = 0;
+const tabsEl = document.getElementById('tabs');
+const contentEl = document.getElementById('content');
+
+DAYS.forEach(d => {
+  const btn = document.createElement('button');
+  btn.className = 'tab' + (d.id===0?' active':'');
+  btn.dataset.day = d.id;
+  btn.textContent = d.label;
+  tabsEl.appendChild(btn);
+});
+
+function go(idx) {
+  cur = idx;
+  tabsEl.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', +t.dataset.day===idx));
+  contentEl.innerHTML = idx===0 ? overviewContent() : renderDay(idx);
+  showDay(idx);
+  contentEl.scrollTo({top:0});
+  const tab = tabsEl.querySelector(`[data-day="${idx}"]`);
+  if(tab) tab.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+}
+
+function toggle(id) { const el=document.getElementById(id); if(el) el.classList.toggle('closed'); }
+
+tabsEl.addEventListener('click', e => { const t=e.target.closest('.tab'); if(t) go(+t.dataset.day); });
+
+go(0);
+
+/* ── Action Sheet for Navigation ── */
+const asOverlay = document.createElement('div');
+asOverlay.className = 'as-overlay';
+asOverlay.innerHTML = `<div class="as-sheet">
+  <div class="as-group" id="as-opts"></div>
+  <div class="as-group"><button class="as-item as-cancel" onclick="closeAS()">取消</button></div>
+</div>`;
+document.body.appendChild(asOverlay);
+asOverlay.addEventListener('click', e => { if (e.target === asOverlay) closeAS(); });
+
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+function amapAppUrl(name, lat, lng) {
+  const scheme = IS_IOS ? 'iosamap' : 'androidamap';
+  return `${scheme}://viewMap?sourceApplication=trip&poiname=${encodeURIComponent(name)}&lat=${lat}&lon=${lng}&dev=0`;
+}
+function amapWebUrl(name, lat, lng) {
+  return `https://uri.amap.com/marker?position=${lng},${lat}&name=${encodeURIComponent(name)}&src=trip&coordinate=wgs84&callnative=1`;
+}
+function openAmap(name, lat, lng) {
+  if (IN_APP_WEBVIEW) { window.open(amapWebUrl(name, lat, lng)); return; }
+  window.location.href = amapAppUrl(name, lat, lng);
+}
+
+function openAS(name, lat, lng, gmap) {
+  const q = gmap || encodeURIComponent(name + ' Tokyo');
+  const encName = encodeURIComponent(name);
+  const safeName = name.replace(/'/g,"\\'");
+  // WebView 内 maps:// 通常被拦截，改用 https Apple Maps URL —— iOS 系统会自动拉起 Apple Maps
+  const appleUrl = IN_APP_WEBVIEW
+    ? `https://maps.apple.com/?q=${lat},${lng}&ll=${lat},${lng}&name=${encName}`
+    : `maps://maps.apple.com/?q=${lat},${lng}&name=${encName}`;
+  const googleUrl = `https://www.google.com/maps/search/?api=1&query=${q}`;
+  document.getElementById('as-opts').innerHTML =
+    `<button class="as-item" onclick="window.open('${appleUrl}');closeAS()">🍎 Apple Maps</button>` +
+    `<button class="as-item" onclick="window.open('${googleUrl}');closeAS()">🗺️ Google Maps</button>` +
+    `<button class="as-item" onclick="openAmap('${safeName}',${lat},${lng});closeAS()">🧭 高德地图 App</button>`;
+  asOverlay.classList.add('show');
+}
+function closeAS() { asOverlay.classList.remove('show'); }
+</script>
+</body>
+</html>
